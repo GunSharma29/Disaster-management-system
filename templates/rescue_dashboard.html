@@ -1,0 +1,480 @@
+{% extends "base.html" %}
+
+{% block title %}Rescue Team Dashboard - DMS{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-ambulance"></i>
+            <h2>Rescue Team</h2>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('rescue_dashboard') }}" class="nav-link active">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="#" class="nav-link" onclick="showUpdateStatusModal()">
+                <i class="fas fa-sync-alt"></i> Update Status
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </nav>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="content-header">
+            <h1>Rescue Team Dashboard</h1>
+            <div class="user-info">
+                <span>Welcome, {{ session.full_name }}</span>
+                <i class="fas fa-user-circle fa-2x"></i>
+            </div>
+        </header>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Team Profile Card -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-id-card"></i> Team Profile</h2>
+                <button class="btn btn-primary" onclick="showUpdateStatusModal()">
+                    <i class="fas fa-edit"></i> Update Status
+                </button>
+            </div>
+            
+            <div class="profile-grid">
+                <div class="profile-card">
+                    <div class="profile-item">
+                        <strong><i class="fas fa-id-badge"></i> Team ID:</strong>
+                        <span>{{ team.team_id if team else 'N/A' }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-users"></i> Team Name:</strong>
+                        <span>{{ team.team_name if team else session.full_name }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-certificate"></i> Specialization:</strong>
+                        <span>{{ team.specialization if team and team.specialization else 'General Rescue' }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-user-friends"></i> Members Count:</strong>
+                        <span>{{ team.members_count if team else 1 }} members</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-toolbox"></i> Equipment:</strong>
+                        <span>{{ team.equipment if team and team.equipment else 'Standard rescue kit' }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-signal"></i> Status:</strong>
+                        <span class="badge badge-{{ 'success' if team and team.status == 'Active' else 'warning' if team and team.status == 'On Mission' else 'info' }}">
+                            {{ team.status if team else 'Standby' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Current Mission -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-map-marked-alt"></i> Current Mission</h2>
+            </div>
+            
+            {% if team and team.assigned_disaster %}
+            <div class="mission-card active-mission">
+                <div class="mission-header">
+                    <div>
+                        <h3>{{ team.disaster_name }}</h3>
+                        <span class="badge badge-{{ team.severity.lower() }}">{{ team.severity }}</span>
+                    </div>
+                    <span class="badge badge-warning">On Mission</span>
+                </div>
+                <div class="mission-details">
+                    <p><i class="fas fa-map-marker-alt"></i> <strong>Location:</strong> {{ team.location }}</p>
+                    <p><i class="fas fa-info-circle"></i> <strong>Mission:</strong> Rescue and relief operations in affected area</p>
+                    <p><i class="fas fa-exclamation-triangle"></i> <strong>Priority:</strong> High - Immediate action required</p>
+                </div>
+                <div style="margin-top: 15px; display: flex; gap: 10px;">
+                    <button class="btn btn-primary">
+                        <i class="fas fa-check-circle"></i> Mark Mission Complete
+                    </button>
+                    <button class="btn" style="background: #f59e0b; color: white;">
+                        <i class="fas fa-phone-alt"></i> Request Backup
+                    </button>
+                    <button class="btn" style="background: #ef4444; color: white;">
+                        <i class="fas fa-exclamation-triangle"></i> Report Emergency
+                    </button>
+                </div>
+            </div>
+            {% else %}
+            <div class="mission-card" style="text-align: center; padding: 40px;">
+                <i class="fas fa-clipboard-list fa-3x" style="color: #cbd5e1; margin-bottom: 15px;"></i>
+                <h3>No Active Mission</h3>
+                <p>Your team is currently on standby.</p>
+                <p style="color: #64748b;">Ready to be deployed for rescue operations.</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Victims Needing Rescue -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-user-injured"></i> Victims Needing Rescue</h2>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Disaster</th>
+                            <th>Location</th>
+                            <th>Injury Status</th>
+                            <th>Contact</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if victims %}
+                            {% for victim in victims %}
+                            <tr class="{% if victim.injury_status == 'Critical' %}critical-row{% endif %}">
+                                <td>{{ victim.victim_id }}</td>
+                                <td>{{ victim.name }}</td>
+                                <td>{{ victim.disaster_name }}</td>
+                                <td>{{ victim.address or 'Unknown' }}</td>
+                                <td>
+                                    <span class="badge badge-{{ 'critical' if victim.injury_status == 'Critical' else 'high' if victim.injury_status == 'Severe' else 'medium' }}">
+                                        {{ victim.injury_status }}
+                                    </span>
+                                </td>
+                                <td>{{ victim.contact or 'N/A' }}</td>
+                                <td>
+                                    <span class="badge badge-{{ 'warning' if victim.status == 'Missing' else 'info' }}">
+                                        {{ victim.status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" onclick="alert('Rescue operation initiated for {{ victim.name }}')">
+                                        <i class="fas fa-ambulance"></i> Rescue
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="8" style="text-align: center;">No victims requiring immediate rescue</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Emergency Contacts -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-phone-alt"></i> Emergency Contacts</h2>
+            </div>
+            
+            <div class="emergency-grid">
+                <div class="emergency-card">
+                    <i class="fas fa-hospital fa-2x" style="color: #ef4444;"></i>
+                    <h4>Medical Emergency</h4>
+                    <p class="emergency-number">108 / 102</p>
+                    <button class="btn btn-sm" style="background: #ef4444; color: white;">
+                        <i class="fas fa-phone"></i> Call Now
+                    </button>
+                </div>
+                
+                <div class="emergency-card">
+                    <i class="fas fa-fire-extinguisher fa-2x" style="color: #f59e0b;"></i>
+                    <h4>Fire Department</h4>
+                    <p class="emergency-number">101</p>
+                    <button class="btn btn-sm" style="background: #f59e0b; color: white;">
+                        <i class="fas fa-phone"></i> Call Now
+                    </button>
+                </div>
+                
+                <div class="emergency-card">
+                    <i class="fas fa-shield-alt fa-2x" style="color: #3b82f6;"></i>
+                    <h4>Police</h4>
+                    <p class="emergency-number">100</p>
+                    <button class="btn btn-sm" style="background: #3b82f6; color: white;">
+                        <i class="fas fa-phone"></i> Call Now
+                    </button>
+                </div>
+                
+                <div class="emergency-card">
+                    <i class="fas fa-exclamation-triangle fa-2x" style="color: #8b5cf6;"></i>
+                    <h4>Disaster Management</h4>
+                    <p class="emergency-number">1070</p>
+                    <button class="btn btn-sm" style="background: #8b5cf6; color: white;">
+                        <i class="fas fa-phone"></i> Call Now
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Rescue Guidelines -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-book"></i> Rescue Operation Guidelines</h2>
+            </div>
+            
+            <div class="guidelines-list">
+                <div class="guideline-item">
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <div>
+                        <strong>Safety First</strong>
+                        <p>Ensure your own safety before attempting rescue. Use proper protective equipment.</p>
+                    </div>
+                </div>
+                
+                <div class="guideline-item">
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <div>
+                        <strong>Assess the Situation</strong>
+                        <p>Evaluate hazards and victim conditions before proceeding with rescue operations.</p>
+                    </div>
+                </div>
+                
+                <div class="guideline-item">
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <div>
+                        <strong>Communicate Constantly</strong>
+                        <p>Maintain contact with command center and other team members throughout the operation.</p>
+                    </div>
+                </div>
+                
+                <div class="guideline-item">
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <div>
+                        <strong>Prioritize Critical Cases</strong>
+                        <p>Focus on victims with critical injuries first. Follow triage protocols.</p>
+                    </div>
+                </div>
+                
+                <div class="guideline-item">
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <div>
+                        <strong>Document Everything</strong>
+                        <p>Record all rescue operations, victim details, and resources used for proper reporting.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Update Status Modal -->
+<div id="updateStatusModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeUpdateStatusModal()">&times;</span>
+        <h2><i class="fas fa-sync-alt"></i> Update Team Status</h2>
+        
+        <form method="POST" action="{{ url_for('update_rescue_status') }}">
+            <div class="form-group">
+                <label>Team Status</label>
+                <select name="status" class="form-control" required>
+                    <option value="Standby" {% if team and team.status == 'Standby' %}selected{% endif %}>Standby</option>
+                    <option value="Active" {% if team and team.status == 'Active' %}selected{% endif %}>Active</option>
+                    <option value="On Mission" {% if team and team.status == 'On Mission' %}selected{% endif %}>On Mission</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Specialization (Optional)</label>
+                <input type="text" name="specialization" class="form-control" value="{{ team.specialization if team and team.specialization else '' }}" placeholder="e.g., Fire Rescue, Water Rescue, Medical">
+            </div>
+            
+            <div class="form-group">
+                <label>Equipment Details (Optional)</label>
+                <textarea name="equipment" class="form-control" rows="3" placeholder="List available equipment">{{ team.equipment if team and team.equipment else '' }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Number of Team Members</label>
+                <input type="number" name="members_count" class="form-control" value="{{ team.members_count if team else 1 }}" min="1">
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-full">
+                <i class="fas fa-save"></i> Update Status
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+.profile-grid {
+    display: grid;
+    gap: 20px;
+}
+
+.profile-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.profile-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.profile-item:last-child {
+    border-bottom: none;
+}
+
+.profile-item strong {
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-item span {
+    color: #0f172a;
+    font-weight: 500;
+}
+
+.mission-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.active-mission {
+    border-left: 4px solid #f59e0b;
+}
+
+.mission-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.mission-header h3 {
+    font-size: 20px;
+    color: #0f172a;
+    margin-bottom: 5px;
+}
+
+.mission-details p {
+    margin: 10px 0;
+    color: #475569;
+}
+
+.emergency-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.emergency-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 2px solid #e2e8f0;
+    text-align: center;
+    transition: transform 0.3s;
+}
+
+.emergency-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.emergency-card h4 {
+    margin: 15px 0 10px 0;
+    color: #0f172a;
+}
+
+.emergency-number {
+    font-size: 24px;
+    font-weight: bold;
+    color: #0f172a;
+    margin: 15px 0;
+}
+
+.guidelines-list {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.guideline-item {
+    display: flex;
+    gap: 15px;
+    padding: 15px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.guideline-item:last-child {
+    border-bottom: none;
+}
+
+.guideline-item i {
+    font-size: 20px;
+    margin-top: 3px;
+}
+
+.guideline-item strong {
+    display: block;
+    color: #0f172a;
+    margin-bottom: 5px;
+}
+
+.guideline-item p {
+    color: #64748b;
+    margin: 0;
+}
+
+.critical-row {
+    background-color: #fee2e2 !important;
+}
+
+.badge-critical {
+    background: #dc2626;
+    color: white;
+}
+</style>
+
+<script>
+function showUpdateStatusModal() {
+    document.getElementById('updateStatusModal').style.display = 'block';
+}
+
+function closeUpdateStatusModal() {
+    document.getElementById('updateStatusModal').style.display = 'none';
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById('updateStatusModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

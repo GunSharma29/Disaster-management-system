@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Volunteers - Admin{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-shield-alt"></i>
+            <h2>DMS Admin</h2>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="{{ url_for('admin_disasters') }}" class="nav-link">
+                <i class="fas fa-exclamation-triangle"></i> Disasters
+            </a>
+            <a href="{{ url_for('admin_victims') }}" class="nav-link">
+                <i class="fas fa-user-injured"></i> Victims
+            </a>
+            <a href="{{ url_for('admin_resources') }}" class="nav-link">
+                <i class="fas fa-boxes"></i> Resources
+            </a>
+            <a href="{{ url_for('admin_volunteers') }}" class="nav-link active">
+                <i class="fas fa-users"></i> Volunteers
+            </a>
+            <a href="{{ url_for('admin_donations') }}" class="nav-link">
+                <i class="fas fa-hand-holding-heart"></i> Donations
+            </a>
+            <a href="{{ url_for('admin_users') }}" class="nav-link">
+                <i class="fas fa-user-cog"></i> Users
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </nav>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="content-header">
+            <h1>Manage Volunteers</h1>
+            <div class="user-info">
+                <span>Welcome, {{ session.full_name }}</span>
+                <i class="fas fa-user-circle fa-2x"></i>
+            </div>
+        </header>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card bg-green">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-details">
+                    <h3>{{ stats.total_volunteers }}</h3>
+                    <p>Total Volunteers</p>
+                </div>
+            </div>
+            
+            <div class="stat-card bg-blue">
+                <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-details">
+                    <h3>{{ stats.available_volunteers }}</h3>
+                    <p>Available</p>
+                </div>
+            </div>
+            
+            <div class="stat-card bg-orange">
+                <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                <div class="stat-details">
+                    <h3>{{ stats.busy_volunteers }}</h3>
+                    <p>Busy</p>
+                </div>
+            </div>
+            
+            <div class="stat-card bg-red">
+                <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+                <div class="stat-details">
+                    <h3>{{ stats.unavailable_volunteers }}</h3>
+                    <p>Unavailable</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Volunteers Table -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-users"></i> All Volunteers</h2>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Skills</th>
+                            <th>Availability</th>
+                            <th>Assigned Disaster</th>
+                            <th>Tasks Completed</th>
+                            <th>Rating</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if volunteers %}
+                            {% for volunteer in volunteers %}
+                            <tr>
+                                <td>{{ volunteer.volunteer_id }}</td>
+                                <td>{{ volunteer.full_name }}</td>
+                                <td>{{ volunteer.email }}</td>
+                                <td>{{ volunteer.phone }}</td>
+                                <td>{{ volunteer.skills or 'N/A' }}</td>
+                                <td>
+                                    <span class="badge badge-{{ 'success' if volunteer.availability == 'Available' else 'warning' if volunteer.availability == 'Busy' else 'error' }}">
+                                        {{ volunteer.availability }}
+                                    </span>
+                                </td>
+                                <td>{{ volunteer.disaster_name or 'Not Assigned' }}</td>
+                                <td>{{ volunteer.tasks_completed }}</td>
+                                <td>
+                                    {% if volunteer.rating > 0 %}
+                                        <span>⭐ {{ "%.1f"|format(volunteer.rating) }}</span>
+                                    {% else %}
+                                        <span>No rating</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm" onclick="showAssignModal({{ volunteer.volunteer_id }})">
+                                        <i class="fas fa-tasks"></i> Assign
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="10" style="text-align: center;">No volunteers registered</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Assign Disaster Modal -->
+<div id="assignModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeAssignModal()">&times;</span>
+        <h2><i class="fas fa-tasks"></i> Assign Volunteer to Disaster</h2>
+        
+        <form method="POST" action="{{ url_for('assign_volunteer') }}">
+            <input type="hidden" name="volunteer_id" id="assign_volunteer_id">
+            
+            <div class="form-group">
+                <label>Select Disaster</label>
+                <select name="disaster_id" class="form-control" required>
+                    <option value="">Choose disaster</option>
+                    {% for disaster in disasters %}
+                    <option value="{{ disaster.disaster_id }}">{{ disaster.disaster_name }} - {{ disaster.location }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-full">
+                <i class="fas fa-check"></i> Assign
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function showAssignModal(volunteerId) {
+    document.getElementById('assign_volunteer_id').value = volunteerId;
+    document.getElementById('assignModal').style.display = 'block';
+}
+
+function closeAssignModal() {
+    document.getElementById('assignModal').style.display = 'none';
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById('assignModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

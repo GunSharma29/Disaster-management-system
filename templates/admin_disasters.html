@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Disasters - Admin{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-shield-alt"></i>
+            <h2>DMS Admin</h2>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="{{ url_for('admin_disasters') }}" class="nav-link active">
+                <i class="fas fa-exclamation-triangle"></i> Disasters
+            </a>
+            <a href="{{ url_for('admin_victims') }}" class="nav-link">
+                <i class="fas fa-user-injured"></i> Victims
+            </a>
+            <a href="{{ url_for('admin_resources') }}" class="nav-link">
+                <i class="fas fa-boxes"></i> Resources
+            </a>
+            <a href="{{ url_for('admin_volunteers') }}" class="nav-link">
+                <i class="fas fa-users"></i> Volunteers
+            </a>
+            <a href="{{ url_for('admin_donations') }}" class="nav-link">
+
+                <i class="fas fa-hand-holding-heart"></i> Donations
+            </a>
+            <a href="{{ url_for('admin_users') }}" class="nav-link">
+                <i class="fas fa-user-cog"></i> Users
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </nav>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="content-header">
+            <h1>Manage Disasters</h1>
+            <div class="user-info">
+                <span>Welcome, {{ session.full_name }}</span>
+                <i class="fas fa-user-circle fa-2x"></i>
+            </div>
+        </header>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Add New Disaster Button -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-exclamation-triangle"></i> All Disasters</h2>
+                <button class="btn btn-primary" onclick="showAddDisasterModal()">
+                    <i class="fas fa-plus"></i> Add New Disaster
+                </button>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Location</th>
+                            <th>Severity</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if disasters %}
+                            {% for disaster in disasters %}
+                            <tr>
+                                <td>{{ disaster.disaster_id }}</td>
+                                <td>{{ disaster.disaster_name }}</td>
+                                <td>{{ disaster.disaster_type }}</td>
+                                <td>{{ disaster.location }}</td>
+                                <td><span class="badge badge-{{ disaster.severity.lower() }}">{{ disaster.severity }}</span></td>
+                                <td>{{ disaster.date_occurred }}</td>
+                                <td><span class="badge badge-status-{{ disaster.status.lower().replace(' ', '-') }}">{{ disaster.status }}</span></td>
+                                <td>
+                                    <button class="btn btn-sm" onclick="alert('Edit functionality')">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="8" style="text-align: center;">No disasters found</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Add Disaster Modal -->
+<div id="addDisasterModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeAddDisasterModal()">&times;</span>
+        <h2><i class="fas fa-plus"></i> Add New Disaster</h2>
+        
+        <form method="POST" action="{{ url_for('add_disaster') }}">
+            <div class="form-group">
+                <label>Disaster Name</label>
+                <input type="text" name="disaster_name" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Type</label>
+                <select name="disaster_type" class="form-control" required>
+                    <option value="Earthquake">Earthquake</option>
+                    <option value="Flood">Flood</option>
+                    <option value="Cyclone">Cyclone</option>
+                    <option value="Fire">Fire</option>
+                    <option value="Landslide">Landslide</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Location</label>
+                <input type="text" name="location" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Severity</label>
+                <select name="severity" class="form-control" required>
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Date Occurred</label>
+                <input type="date" name="date_occurred" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" class="form-control" rows="3"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Status</label>
+                <select name="status" class="form-control" required>
+                    <option value="Active">Active</option>
+                    <option value="Under Control">Under Control</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-full">
+                <i class="fas fa-save"></i> Add Disaster
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function showAddDisasterModal() {
+    document.getElementById('addDisasterModal').style.display = 'block';
+}
+
+function closeAddDisasterModal() {
+    document.getElementById('addDisasterModal').style.display = 'none';
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('addDisasterModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

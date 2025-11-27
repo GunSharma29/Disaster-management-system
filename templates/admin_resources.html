@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Resources - Admin{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-shield-alt"></i>
+            <h2>DMS Admin</h2>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="{{ url_for('admin_disasters') }}" class="nav-link">
+                <i class="fas fa-exclamation-triangle"></i> Disasters
+            </a>
+            <a href="{{ url_for('admin_victims') }}" class="nav-link">
+                <i class="fas fa-user-injured"></i> Victims
+            </a>
+            <a href="{{ url_for('admin_resources') }}" class="nav-link active">
+                <i class="fas fa-boxes"></i> Resources
+            </a>
+            <a href="{{ url_for('admin_volunteers') }}" class="nav-link">
+                <i class="fas fa-users"></i> Volunteers
+            </a>
+            <a href="{{ url_for('admin_donations') }}" class="nav-link">
+                <i class="fas fa-hand-holding-heart"></i> Donations
+            </a>
+            <a href="{{ url_for('admin_users') }}" class="nav-link">
+                <i class="fas fa-user-cog"></i> Users
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </nav>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="content-header">
+            <h1>Manage Resources</h1>
+            <div class="user-info">
+                <span>Welcome, {{ session.full_name }}</span>
+                <i class="fas fa-user-circle fa-2x"></i>
+            </div>
+        </header>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Resources Table -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-boxes"></i> Available Resources</h2>
+                <button class="btn btn-primary" onclick="showAddResourceModal()">
+                    <i class="fas fa-plus"></i> Add Resource
+                </button>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Resource Name</th>
+                            <th>Type</th>
+                            <th>Quantity</th>
+                            <th>Unit</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if resources %}
+                            {% for resource in resources %}
+                            <tr>
+                                <td>{{ resource.resource_id }}</td>
+                                <td>{{ resource.resource_name }}</td>
+                                <td>{{ resource.resource_type }}</td>
+                                <td>{{ resource.quantity }}</td>
+                                <td>{{ resource.unit }}</td>
+                                <td>{{ resource.location }}</td>
+                                <td><span class="badge badge-{{ resource.status.lower().replace(' ', '-') }}">{{ resource.status }}</span></td>
+                                <td>
+                                    <button class="btn btn-sm" onclick="alert('Edit functionality')">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="8" style="text-align: center;">No resources available</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Add Resource Modal -->
+<div id="addResourceModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeAddResourceModal()">&times;</span>
+        <h2><i class="fas fa-plus"></i> Add New Resource</h2>
+        
+        <form method="POST" action="{{ url_for('add_resource') }}">
+            <div class="form-group">
+                <label>Resource Name</label>
+                <input type="text" name="resource_name" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Type</label>
+                <select name="resource_type" class="form-control" required>
+                    <option value="Food">Food</option>
+                    <option value="Water">Water</option>
+                    <option value="Medicine">Medicine</option>
+                    <option value="Clothing">Clothing</option>
+                    <option value="Shelter">Shelter</option>
+                    <option value="Equipment">Equipment</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Quantity</label>
+                <input type="number" name="quantity" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Unit</label>
+                <input type="text" name="unit" class="form-control" placeholder="e.g., Bags, Bottles, Kits" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Location</label>
+                <input type="text" name="location" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Status</label>
+                <select name="status" class="form-control" required>
+                    <option value="Available">Available</option>
+                    <option value="In Transit">In Transit</option>
+                    <option value="Distributed">Distributed</option>
+                    <option value="Exhausted">Exhausted</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-full">
+                <i class="fas fa-save"></i> Add Resource
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function showAddResourceModal() {
+    document.getElementById('addResourceModal').style.display = 'block';
+}
+
+function closeAddResourceModal() {
+    document.getElementById('addResourceModal').style.display = 'none';
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById('addResourceModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

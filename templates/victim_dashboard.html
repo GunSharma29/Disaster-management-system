@@ -1,0 +1,465 @@
+{% extends "base.html" %}
+
+{% block title %}Victim Dashboard - DMS{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-user-injured"></i>
+            <h2>Victim Portal</h2>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('victim_dashboard') }}" class="nav-link active">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="#" class="nav-link" onclick="showUpdateModal()">
+                <i class="fas fa-edit"></i> Update Status
+            </a>
+            <a href="#" class="nav-link" onclick="showHelpModal()">
+                <i class="fas fa-hands-helping"></i> Request Help
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </nav>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="content-header">
+            <h1>Victim Dashboard</h1>
+            <div class="user-info">
+                <span>Welcome, {{ session.full_name }}</span>
+                <i class="fas fa-user-circle fa-2x"></i>
+            </div>
+        </header>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Emergency Alert -->
+        <div class="alert alert-warning" style="background: #fef3c7; border-left: 4px solid #f59e0b;">
+            <h3 style="margin: 0 0 10px 0;"><i class="fas fa-exclamation-triangle"></i> Emergency Contacts</h3>
+            <p style="margin: 5px 0;"><strong>Emergency Services:</strong> 108 / 112</p>
+            <p style="margin: 5px 0;"><strong>Disaster Management:</strong> 1070</p>
+            <p style="margin: 5px 0;"><strong>Police:</strong> 100</p>
+        </div>
+        
+        <!-- Victim Profile Card -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-id-card"></i> My Information</h2>
+                <button class="btn btn-primary" onclick="showUpdateModal()">
+                    <i class="fas fa-edit"></i> Update Status
+                </button>
+            </div>
+            
+            <div class="profile-grid">
+                <div class="profile-card">
+                    <div class="profile-item">
+                        <strong><i class="fas fa-id-badge"></i> Victim ID:</strong>
+                        <span>{{ victim.victim_id }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-user"></i> Name:</strong>
+                        <span>{{ victim.name }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-birthday-cake"></i> Age:</strong>
+                        <span>{{ victim.age if victim.age else 'Not specified' }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-venus-mars"></i> Gender:</strong>
+                        <span>{{ victim.gender if victim.gender else 'Not specified' }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-phone"></i> Contact:</strong>
+                        <span>{{ victim.contact if victim.contact else 'Not provided' }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-map-marker-alt"></i> Address:</strong>
+                        <span>{{ victim.address if victim.address else 'Not provided' }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-heartbeat"></i> Injury Status:</strong>
+                        <span class="badge badge-{{ 'critical' if victim.injury_status == 'Critical' else 'high' if victim.injury_status == 'Severe' else 'medium' if victim.injury_status == 'Moderate' else 'low' }}">
+                            {{ victim.injury_status if victim.injury_status else 'None' }}
+                        </span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-info-circle"></i> Status:</strong>
+                        <span class="badge badge-{{ 'success' if victim.status == 'Safe' else 'info' if victim.status == 'Rescued' else 'warning' if victim.status == 'Missing' else 'error' }}">
+                            {{ victim.status }}
+                        </span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-notes-medical"></i> Medical Needs:</strong>
+                        <span>{{ victim.medical_needs if victim.medical_needs else 'None reported' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Related Disaster Info -->
+        {% if disaster %}
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-exclamation-triangle"></i> Disaster Information</h2>
+            </div>
+            
+            <div class="disaster-info-card">
+                <h3>{{ disaster.disaster_name }}</h3>
+                <div class="disaster-details">
+                    <p><i class="fas fa-fire"></i> <strong>Type:</strong> {{ disaster.disaster_type }}</p>
+                    <p><i class="fas fa-map-marker-alt"></i> <strong>Location:</strong> {{ disaster.location }}</p>
+                    <p><i class="fas fa-calendar"></i> <strong>Date:</strong> {{ disaster.date_occurred }}</p>
+                    <p><i class="fas fa-signal"></i> <strong>Severity:</strong> 
+                        <span class="badge badge-{{ disaster.severity.lower() }}">{{ disaster.severity }}</span>
+                    </p>
+                    <p><i class="fas fa-info-circle"></i> <strong>Status:</strong> 
+                        <span class="badge badge-status-{{ disaster.status.lower().replace(' ', '-') }}">{{ disaster.status }}</span>
+                    </p>
+                    <p style="margin-top: 10px;">{{ disaster.description }}</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Safety Guidelines -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-shield-alt"></i> Safety Guidelines</h2>
+            </div>
+            
+            <div class="guidelines-list">
+                <div class="guideline-item">
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <div>
+                        <strong>Stay Calm</strong>
+                        <p>Remain calm and follow instructions from rescue teams and authorities.</p>
+                    </div>
+                </div>
+                
+                <div class="guideline-item">
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <div>
+                        <strong>Keep Contact Updated</strong>
+                        <p>Ensure your contact information is current so rescue teams can reach you.</p>
+                    </div>
+                </div>
+                
+                <div class="guideline-item">
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <div>
+                        <strong>Report Changes</strong>
+                        <p>Update your status immediately if your condition or location changes.</p>
+                    </div>
+                </div>
+                
+                <div class="guideline-item">
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <div>
+                        <strong>Conserve Resources</strong>
+                        <p>If trapped or waiting for rescue, conserve water, food, and phone battery.</p>
+                    </div>
+                </div>
+                
+                <div class="guideline-item">
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <div>
+                        <strong>Signal for Help</strong>
+                        <p>Use whistles, lights, or any means to signal your location to rescue teams.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Available Resources -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-boxes"></i> Available Relief Resources</h2>
+            </div>
+            
+            <div class="resources-grid">
+                <div class="resource-card">
+                    <i class="fas fa-utensils fa-2x" style="color: #f59e0b;"></i>
+                    <h4>Food Supplies</h4>
+                    <p>Relief camps have food distribution</p>
+                </div>
+                
+                <div class="resource-card">
+                    <i class="fas fa-tint fa-2x" style="color: #3b82f6;"></i>
+                    <h4>Clean Water</h4>
+                    <p>Water stations available at camps</p>
+                </div>
+                
+                <div class="resource-card">
+                    <i class="fas fa-medkit fa-2x" style="color: #ef4444;"></i>
+                    <h4>Medical Aid</h4>
+                    <p>Medical teams on standby</p>
+                </div>
+                
+                <div class="resource-card">
+                    <i class="fas fa-home fa-2x" style="color: #10b981;"></i>
+                    <h4>Shelter</h4>
+                    <p>Temporary shelters available</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Update Status Modal -->
+<div id="updateModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeUpdateModal()">&times;</span>
+        <h2><i class="fas fa-edit"></i> Update Your Status</h2>
+        
+        <form method="POST" action="{{ url_for('update_victim_status') }}">
+            <div class="form-group">
+                <label>Current Status</label>
+                <select name="status" class="form-control" required>
+                    <option value="Missing" {% if victim.status == 'Missing' %}selected{% endif %}>Missing - Need Help</option>
+                    <option value="Rescued" {% if victim.status == 'Rescued' %}selected{% endif %}>Rescued</option>
+                    <option value="Safe" {% if victim.status == 'Safe' %}selected{% endif %}>Safe</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Injury Status</label>
+                <select name="injury_status" class="form-control">
+                    <option value="None" {% if victim.injury_status == 'None' %}selected{% endif %}>No Injuries</option>
+                    <option value="Minor" {% if victim.injury_status == 'Minor' %}selected{% endif %}>Minor Injuries</option>
+                    <option value="Moderate" {% if victim.injury_status == 'Moderate' %}selected{% endif %}>Moderate Injuries</option>
+                    <option value="Severe" {% if victim.injury_status == 'Severe' %}selected{% endif %}>Severe Injuries</option>
+                    <option value="Critical" {% if victim.injury_status == 'Critical' %}selected{% endif %}>Critical - Urgent Help Needed</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Current Location/Address</label>
+                <textarea name="address" class="form-control" rows="2" placeholder="Enter your current location">{{ victim.address }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Medical Needs (if any)</label>
+                <textarea name="medical_needs" class="form-control" rows="3" placeholder="Describe any medical assistance required">{{ victim.medical_needs }}</textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-full">
+                <i class="fas fa-save"></i> Update Status
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Request Help Modal -->
+<div id="helpModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeHelpModal()">&times;</span>
+        <h2><i class="fas fa-hands-helping"></i> Request Immediate Help</h2>
+        
+        <div style="background: #fee2e2; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            <p style="color: #991b1b; margin: 0;"><strong>Emergency?</strong> Call 108 or 112 immediately!</p>
+        </div>
+        
+        <form method="POST" action="{{ url_for('request_help') }}">
+            <div class="form-group">
+                <label>Type of Help Needed</label>
+                <select name="help_type" class="form-control" required>
+                    <option value="">Select help type</option>
+                    <option value="Medical Emergency">Medical Emergency</option>
+                    <option value="Food & Water">Food & Water</option>
+                    <option value="Shelter">Shelter</option>
+                    <option value="Rescue">Rescue from Location</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Urgency Level</label>
+                <select name="urgency" class="form-control" required>
+                    <option value="Low">Low - Can Wait</option>
+                    <option value="Medium">Medium - Need Soon</option>
+                    <option value="High">High - Urgent</option>
+                    <option value="Critical">Critical - Life Threatening</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Details</label>
+                <textarea name="details" class="form-control" rows="4" placeholder="Describe your situation and what help you need" required></textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-full" style="background: #ef4444;">
+                <i class="fas fa-exclamation-triangle"></i> Send Help Request
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+.profile-grid {
+    display: grid;
+    gap: 20px;
+}
+
+.profile-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.profile-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.profile-item:last-child {
+    border-bottom: none;
+}
+
+.profile-item strong {
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-item span {
+    color: #0f172a;
+    font-weight: 500;
+}
+
+.disaster-info-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.disaster-info-card h3 {
+    font-size: 20px;
+    margin-bottom: 15px;
+    color: #0f172a;
+}
+
+.disaster-details p {
+    margin: 10px 0;
+    color: #475569;
+}
+
+.guidelines-list {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.guideline-item {
+    display: flex;
+    gap: 15px;
+    padding: 15px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.guideline-item:last-child {
+    border-bottom: none;
+}
+
+.guideline-item i {
+    font-size: 20px;
+    margin-top: 3px;
+}
+
+.guideline-item strong {
+    display: block;
+    color: #0f172a;
+    margin-bottom: 5px;
+}
+
+.guideline-item p {
+    color: #64748b;
+    margin: 0;
+}
+
+.resources-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.resource-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    text-align: center;
+    transition: transform 0.3s;
+}
+
+.resource-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.resource-card h4 {
+    margin: 15px 0 10px 0;
+    color: #0f172a;
+}
+
+.resource-card p {
+    color: #64748b;
+    font-size: 14px;
+    margin: 0;
+}
+</style>
+
+<script>
+function showUpdateModal() {
+    document.getElementById('updateModal').style.display = 'block';
+}
+
+function closeUpdateModal() {
+    document.getElementById('updateModal').style.display = 'none';
+}
+
+function showHelpModal() {
+    document.getElementById('helpModal').style.display = 'block';
+}
+
+function closeHelpModal() {
+    document.getElementById('helpModal').style.display = 'none';
+}
+
+window.onclick = function(event) {
+    const updateModal = document.getElementById('updateModal');
+    const helpModal = document.getElementById('helpModal');
+    if (event.target == updateModal) {
+        updateModal.style.display = 'none';
+    }
+    if (event.target == helpModal) {
+        helpModal.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

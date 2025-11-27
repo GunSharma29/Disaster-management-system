@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+
+{% block title %}Volunteer Dashboard - DMS{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-hands-helping"></i>
+            <h2>Volunteer Portal</h2>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('volunteer_dashboard') }}" class="nav-link active">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="#" class="nav-link" onclick="showUpdateModal()">
+                <i class="fas fa-user-edit"></i> Update Profile
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </nav>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="content-header">
+            <h1>Volunteer Dashboard</h1>
+            <div class="user-info">
+                <span>Welcome, {{ session.full_name }}</span>
+                <i class="fas fa-user-circle fa-2x"></i>
+            </div>
+        </header>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Volunteer Profile Card -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-user"></i> My Profile</h2>
+                <button class="btn btn-primary" onclick="showUpdateModal()">
+                    <i class="fas fa-edit"></i> Update Availability
+                </button>
+            </div>
+            
+            <div class="profile-grid">
+                <div class="profile-card">
+                    <div class="profile-item">
+                        <strong><i class="fas fa-id-badge"></i> Volunteer ID:</strong>
+                        <span>{{ volunteer.volunteer_id if volunteer else 'N/A' }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-user"></i> Name:</strong>
+                        <span>{{ session.full_name }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-tools"></i> Skills:</strong>
+                        <span>{{ volunteer.skills if volunteer and volunteer.skills else 'Not specified' }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-signal"></i> Availability:</strong>
+                        <span class="badge badge-{{ 'success' if volunteer and volunteer.availability == 'Available' else 'warning' if volunteer and volunteer.availability == 'Busy' else 'error' }}">
+                            {{ volunteer.availability if volunteer else 'Unknown' }}
+                        </span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-tasks"></i> Tasks Completed:</strong>
+                        <span>{{ volunteer.tasks_completed if volunteer else 0 }}</span>
+                    </div>
+                    
+                    <div class="profile-item">
+                        <strong><i class="fas fa-star"></i> Rating:</strong>
+                        <span>
+                            {% if volunteer and volunteer.rating > 0 %}
+                                ⭐ {{ "%.1f"|format(volunteer.rating) }} / 5.0
+                            {% else %}
+                                Not rated yet
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Current Assignment -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-map-marker-alt"></i> Current Assignment</h2>
+            </div>
+            
+            {% if volunteer and volunteer.assigned_disaster %}
+            <div class="assignment-card">
+                <div class="assignment-header">
+                    <h3>{{ volunteer.disaster_name }}</h3>
+                    <span class="badge badge-high">Active</span>
+                </div>
+                <p><i class="fas fa-map-marker-alt"></i> <strong>Location:</strong> {{ volunteer.location }}</p>
+                <p><i class="fas fa-info-circle"></i> <strong>Status:</strong> You are currently assigned to this disaster relief operation.</p>
+                <div style="margin-top: 15px;">
+                    <button class="btn btn-primary">
+                        <i class="fas fa-check"></i> Mark Task Complete
+                    </button>
+                    <button class="btn" style="background: #f59e0b; color: white;">
+                        <i class="fas fa-exclamation-triangle"></i> Report Issue
+                    </button>
+                </div>
+            </div>
+            {% else %}
+            <div class="assignment-card" style="text-align: center; padding: 40px;">
+                <i class="fas fa-inbox fa-3x" style="color: #cbd5e1; margin-bottom: 15px;"></i>
+                <h3>No Active Assignment</h3>
+                <p>You are not currently assigned to any disaster relief operation.</p>
+                <p style="color: #64748b;">Please wait for the admin to assign you to a mission.</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Available Disasters -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-exclamation-triangle"></i> Active Disasters</h2>
+            </div>
+            
+            <div class="disaster-grid">
+                {% if disasters %}
+                    {% for disaster in disasters %}
+                    <div class="disaster-card">
+                        <div class="disaster-header">
+                            <h3>{{ disaster.disaster_name }}</h3>
+                            <span class="badge badge-{{ disaster.severity.lower() }}">{{ disaster.severity }}</span>
+                        </div>
+                        <p><i class="fas fa-map-marker-alt"></i> {{ disaster.location }}</p>
+                        <p><i class="fas fa-calendar"></i> {{ disaster.date_occurred }}</p>
+                        <p style="margin-top: 10px;">{{ disaster.description }}</p>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="text-align: center; color: #64748b;">No active disasters at the moment.</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Guidelines -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-info-circle"></i> Volunteer Guidelines</h2>
+            </div>
+            
+            <div class="guidelines-grid">
+                <div class="guideline-card">
+                    <i class="fas fa-clock fa-2x" style="color: #3b82f6;"></i>
+                    <h4>Be Punctual</h4>
+                    <p>Arrive on time for all assigned missions and relief operations.</p>
+                </div>
+                
+                <div class="guideline-card">
+                    <i class="fas fa-shield-alt fa-2x" style="color: #10b981;"></i>
+                    <h4>Safety First</h4>
+                    <p>Always prioritize safety - yours and others. Follow all safety protocols.</p>
+                </div>
+                
+                <div class="guideline-card">
+                    <i class="fas fa-users fa-2x" style="color: #f59e0b;"></i>
+                    <h4>Team Work</h4>
+                    <p>Coordinate with other volunteers and rescue teams effectively.</p>
+                </div>
+                
+                <div class="guideline-card">
+                    <i class="fas fa-clipboard-check fa-2x" style="color: #8b5cf6;"></i>
+                    <h4>Report Progress</h4>
+                    <p>Keep the admin updated on task completion and any issues faced.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Update Availability Modal -->
+<div id="updateModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeUpdateModal()">&times;</span>
+        <h2><i class="fas fa-user-edit"></i> Update Availability</h2>
+        
+        <form method="POST" action="{{ url_for('update_availability') }}">
+            <div class="form-group">
+                <label>Current Availability Status</label>
+                <select name="availability" class="form-control" required>
+                    <option value="Available" {% if volunteer and volunteer.availability == 'Available' %}selected{% endif %}>Available</option>
+                    <option value="Busy" {% if volunteer and volunteer.availability == 'Busy' %}selected{% endif %}>Busy</option>
+                    <option value="Unavailable" {% if volunteer and volunteer.availability == 'Unavailable' %}selected{% endif %}>Unavailable</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Skills (Optional)</label>
+                <textarea name="skills" class="form-control" rows="3" placeholder="e.g., First Aid, Medical Support, Food Distribution">{{ volunteer.skills if volunteer and volunteer.skills else '' }}</textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-full">
+                <i class="fas fa-save"></i> Update
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+.profile-grid {
+    display: grid;
+    gap: 20px;
+}
+
+.profile-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.profile-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.profile-item:last-child {
+    border-bottom: none;
+}
+
+.profile-item strong {
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-item span {
+    color: #0f172a;
+    font-weight: 500;
+}
+
+.assignment-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.assignment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.assignment-header h3 {
+    font-size: 20px;
+    color: #0f172a;
+}
+
+.assignment-card p {
+    margin: 10px 0;
+    color: #475569;
+}
+
+.guidelines-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.guideline-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    text-align: center;
+    transition: transform 0.3s;
+}
+
+.guideline-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.guideline-card h4 {
+    margin: 15px 0 10px 0;
+    color: #0f172a;
+}
+
+.guideline-card p {
+    color: #64748b;
+    font-size: 14px;
+}
+</style>
+
+<script>
+function showUpdateModal() {
+    document.getElementById('updateModal').style.display = 'block';
+}
+
+function closeUpdateModal() {
+    document.getElementById('updateModal').style.display = 'none';
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById('updateModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

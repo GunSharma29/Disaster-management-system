@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Users - Admin{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-shield-alt"></i>
+            <h2>DMS Admin</h2>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="{{ url_for('admin_disasters') }}" class="nav-link">
+                <i class="fas fa-exclamation-triangle"></i> Disasters
+            </a>
+            <a href="{{ url_for('admin_victims') }}" class="nav-link">
+                <i class="fas fa-user-injured"></i> Victims
+            </a>
+            <a href="{{ url_for('admin_resources') }}" class="nav-link">
+                <i class="fas fa-boxes"></i> Resources
+            </a>
+            <a href="{{ url_for('admin_volunteers') }}" class="nav-link">
+                <i class="fas fa-users"></i> Volunteers
+            </a>
+            <a href="{{ url_for('admin_donations') }}" class="nav-link">
+                <i class="fas fa-hand-holding-heart"></i> Donations
+            </a>
+            <a href="{{ url_for('admin_users') }}" class="nav-link active">
+                <i class="fas fa-user-cog"></i> Users
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </nav>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="content-header">
+            <h1>User Management</h1>
+            <div class="user-info">
+                <span>Welcome, {{ session.full_name }}</span>
+                <i class="fas fa-user-circle fa-2x"></i>
+            </div>
+        </header>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card bg-blue">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-details">
+                    <h3>{{ stats.total_users }}</h3>
+                    <p>Total Users</p>
+                </div>
+            </div>
+            
+            <div class="stat-card bg-green">
+                <div class="stat-icon"><i class="fas fa-user-shield"></i></div>
+                <div class="stat-details">
+                    <h3>{{ stats.admin_users }}</h3>
+                    <p>Admins</p>
+                </div>
+            </div>
+            
+            <div class="stat-card bg-orange">
+                <div class="stat-icon"><i class="fas fa-hand-holding-heart"></i></div>
+                <div class="stat-details">
+                    <h3>{{ stats.donor_users }}</h3>
+                    <p>Donors</p>
+                </div>
+            </div>
+            
+            <div class="stat-card bg-red">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-details">
+                    <h3>{{ stats.volunteer_users }}</h3>
+                    <p>Volunteers</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Filter Section -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-filter"></i> Filter Users</h2>
+            </div>
+            
+            <form method="GET" style="display: flex; gap: 15px; margin-bottom: 20px;">
+                <select name="user_type" class="form-control" style="width: auto;">
+                    <option value="">All User Types</option>
+                    <option value="admin" {% if request.args.get('user_type') == 'admin' %}selected{% endif %}>Admin</option>
+                    <option value="donor" {% if request.args.get('user_type') == 'donor' %}selected{% endif %}>Donor</option>
+                    <option value="volunteer" {% if request.args.get('user_type') == 'volunteer' %}selected{% endif %}>Volunteer</option>
+                    <option value="rescue_team" {% if request.args.get('user_type') == 'rescue_team' %}selected{% endif %}>Rescue Team</option>
+                </select>
+                
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search"></i> Filter
+                </button>
+                
+                <a href="{{ url_for('admin_users') }}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Clear
+                </a>
+            </form>
+        </div>
+        
+        <!-- All Users Table -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-users"></i> All Registered Users</h2>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Full Name</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>User Type</th>
+                            <th>Registered On</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if users %}
+                            {% for user in users %}
+                            <tr>
+                                <td>{{ user.user_id }}</td>
+                                <td>{{ user.full_name }}</td>
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.email }}</td>
+                                <td>{{ user.phone }}</td>
+                                <td>
+                                    <span class="badge badge-{{ 'info' if user.user_type == 'admin' else 'success' if user.user_type == 'donor' else 'warning' if user.user_type == 'volunteer' else 'error' }}">
+                                        {{ user.user_type.replace('_', ' ').title() }}
+                                    </span>
+                                </td>
+                                <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') if user.created_at else 'N/A' }}</td>
+                                <td>
+                                    <button class="btn btn-sm" onclick="viewUser({{ user.user_id }})">
+                                        <i class="fas fa-eye"></i> View
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="8" style="text-align: center;">No users found</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Donors List -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2><i class="fas fa-hand-holding-heart"></i> Donor Details</h2>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Donor Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Total Donations</th>
+                            <th>Total Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if donors %}
+                            {% for donor in donors %}
+                            <tr>
+                                <td>{{ donor.full_name }}</td>
+                                <td>{{ donor.email }}</td>
+                                <td>{{ donor.phone }}</td>
+                                <td>{{ donor.total_donations }}</td>
+                                <td>₹{{ "%.2f"|format(donor.total_amount or 0) }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" style="text-align: center;">No donors found</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+function viewUser(userId) {
+    alert('View user details for ID: ' + userId + '\n\nThis feature can be implemented to show detailed user profile.');
+}
+</script>
+{% endblock %}
